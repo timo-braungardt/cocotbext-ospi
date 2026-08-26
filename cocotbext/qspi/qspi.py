@@ -487,12 +487,10 @@ class QSpiSubordinateBase(ABC):
             if (await First(clock_edge, frame_end)) == frame_end or self._cs.value == 1:
                 raise QSpiFrameError("End of frame in the middle of a transaction")
 
-            if not self._config.cpha:
-                # when CPHA=0, the subordinate should sample on the first edge
-                rx_word |= int(self._mosi_d0.value) << (num_bits - 4 - k)
-                rx_word |= int(self._miso_d1.value) << (num_bits - 3 - k)
-                rx_word |= int(self._d2.value)      << (num_bits - 2 - k)
-                rx_word |= int(self._d3.value)      << (num_bits - 1 - k)
+            rx_word |= int(self._mosi_d0.value) << (num_bits - 4 - k)
+            rx_word |= int(self._miso_d1.value) << (num_bits - 3 - k)
+            rx_word |= int(self._d2.value)      << (num_bits - 2 - k)
+            rx_word |= int(self._d3.value)      << (num_bits - 1 - k)
 
         return rx_word
 
@@ -511,11 +509,10 @@ class QSpiSubordinateBase(ABC):
             if (await First(clock_edge, frame_end)) == frame_end or self._cs.value == 1:
                 raise QSpiFrameError("End of frame in the middle of a transaction")
 
-            if not self._config.cpha:
-                self._mosi_d0.value = bool(tx_word & (1 << (num_bits - 4 - k)))
-                self._miso_d1.value = bool(tx_word & (1 << (num_bits - 3 - k)))
-                self._d2.value      = bool(tx_word & (1 << (num_bits - 2 - k)))
-                self._d3.value      = bool(tx_word & (1 << (num_bits - 1 - k)))
+            self._mosi_d0.value = bool(tx_word & (1 << (num_bits - 4 - k)))
+            self._miso_d1.value = bool(tx_word & (1 << (num_bits - 3 - k)))
+            self._d2.value      = bool(tx_word & (1 << (num_bits - 2 - k)))
+            self._d3.value      = bool(tx_word & (1 << (num_bits - 1 - k)))
 
     @abstractmethod
     async def _transaction(self, frame_start, frame_end):
