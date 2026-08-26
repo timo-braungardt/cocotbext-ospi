@@ -3,7 +3,7 @@
 # Transmits the previously received word on the next transaction
 from collections import deque
 
-from cocotb.triggers import First
+from cocotb.triggers import First, RisingEdge, FallingEdge
 
 from ..exceptions import QSpiFrameError
 from ..qspi import QSpiBus, QSpiConfig, QSpiSubordinateBase, reverse_word
@@ -56,7 +56,7 @@ class QSpiSubordinateLoopback(QSpiSubordinateBase):
                 content = int(await self._quad_recieve(self._config.word_width - 4))
 
                 # get the last 4 data bit
-                r = await First(self._sclk.value_change, frame_end)
+                r = await First(RisingEdge(self._sclk), frame_end)
                 content |= int(self._mosi_d0.value) << 0
                 content |= int(self._miso_d1.value) << 1
                 content |= int(self._d2.value)      << 2

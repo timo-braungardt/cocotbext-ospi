@@ -503,11 +503,11 @@ class QSpiSubordinateBase(ABC):
             tx_word: the bytes to be transmitted on the wire
         """
         frame_end = RisingEdge(self._cs) if self._config.cs_active_low else FallingEdge(self._cs)
-        clock_edge = RisingEdge(self._sclk) if self._config.cpha else FallingEdge(self._sclk)
 
         for k in range(0, num_bits, 4):
             # If both events happen at the same time, the returned one is indeterminate, thus
             # checking for cs = 1
+            clock_edge = RisingEdge(self._sclk) if self._config.cpha else FallingEdge(self._sclk)
             if (await First(clock_edge, frame_end)) == frame_end or self._cs.value == 1:
                 raise QSpiFrameError("End of frame in the middle of a transaction")
 
