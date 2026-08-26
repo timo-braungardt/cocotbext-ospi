@@ -3,8 +3,8 @@
 module test_qspi
 (
     inout wire sclk,
-    inout wire mosi_d1,
-    inout wire miso_d0,
+    inout wire mosi_d0,
+    inout wire miso_d1,
     inout wire d2,
     inout wire d3,
     inout wire ncs,

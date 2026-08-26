@@ -50,14 +50,14 @@ class QSpiBus(Bus):
         entity=None,
         prefix=None,
         sclk_name='sclk',
-        mosi_d1_name='mosi_d1',
-        miso_d0_name='miso_d0',
+        mosi_d0_name='mosi_d0',
+        miso_d1_name='miso_d1',
         d2_name='d2',
         d3_name='d3',
         cs_name=None,
         **kwargs,
     ):
-        signals = {'sclk': sclk_name, 'mosi_d1': mosi_d1_name, 'miso_d0': miso_d0_name, 'd2': d2_name, 'd3': d3_name}
+        signals = {'sclk': sclk_name, 'mosi_d0': mosi_d0_name, 'miso_d1': miso_d1_name, 'd2': d2_name, 'd3': d3_name}
         if cs_name is None:
             optional_signals = {}
         else:
@@ -93,8 +93,8 @@ class QSpiManager:
 
         # qspi signals
         self._sclk = bus.sclk
-        self._mosi_d1 = bus.mosi_d1
-        self._miso_d0 = bus.miso_d0
+        self._miso_d1 = bus.miso_d1
+        self._mosi_d0 = bus.mosi_d0
         self._d2 = bus.d2
         self._d3 = bus.d3
         self.has_cs = hasattr(bus, 'cs')
@@ -113,7 +113,7 @@ class QSpiManager:
         self._idle.set()
 
         self._sclk.value = int(self._config.cpol)
-        self._mosi_d1.value = self._config.data_output_idle
+        self._miso_d1.value = self._config.data_output_idle
         if self.has_cs:
             self._cs.value = 1 if self._config.cs_active_low else 0
 
@@ -219,24 +219,24 @@ class QSpiManager:
             for k in range(self._config.word_width):
                 # the out changes on the leading edge of clock
                 await self._sclk.value_change
-                self._mosi_d1.value = bool(tx_word & (1 << (self._config.word_width - 1 - k)))
+                self._miso_d1.value = bool(tx_word & (1 << (self._config.word_width - 1 - k)))
 
                 # while the in captures on the trailing edge of the clock
                 await self._sclk.value_change
-                rx_word |= bool(self._miso_d0.value) << (self._config.word_width - 1 - k)
+                rx_word |= bool(self._mosi_d0.value) << (self._config.word_width - 1 - k)
         else:
             # if CPHA=0, the first edge is sample, the second edge is propagate
             # we already clocked out one bit on edge of chip select, so we will clock out less bits
             for k in range(self._config.word_width - 1):
                 await self._sclk.value_change
-                rx_word |= bool(self._miso_d0.value) << (self._config.word_width - 1 - k)
+                rx_word |= bool(self._mosi_d0.value) << (self._config.word_width - 1 - k)
 
                 await self._sclk.value_change
-                self._mosi_d1.value = bool(tx_word & (1 << (self._config.word_width - 2 - k)))
+                self._miso_d1.value = bool(tx_word & (1 << (self._config.word_width - 2 - k)))
 
             # but we haven't sampled enough times, so we will wait for another edge to sample
             await self._sclk.value_change
-            rx_word |= bool(self._miso_d0.value)
+            rx_word |= bool(self._mosi_d0.value)
 
         return rx_word
 
@@ -246,8 +246,8 @@ class QSpiManager:
             for k in range(0, self._config.word_width, 4):
                 # the out changes on the leading edge of clock
                 await self._sclk.value_change
-                self._miso_d0.value = bool(tx_word & (1 << (self._config.word_width - 4 - k)))
-                self._mosi_d1.value = bool(tx_word & (1 << (self._config.word_width - 3 - k)))
+                self._mosi_d0.value = bool(tx_word & (1 << (self._config.word_width - 4 - k)))
+                self._miso_d1.value = bool(tx_word & (1 << (self._config.word_width - 3 - k)))
                 self._d2.value      = bool(tx_word & (1 << (self._config.word_width - 2 - k)))
                 self._d3.value      = bool(tx_word & (1 << (self._config.word_width - 1 - k)))
 
@@ -259,8 +259,8 @@ class QSpiManager:
             for k in range(0, self._config.word_width -4, 4):
                 await self._sclk.value_change
                 await self._sclk.value_change
-                self._miso_d0.value = bool(tx_word & (1 << (self._config.word_width - 8 - k)))
-                self._mosi_d1.value = bool(tx_word & (1 << (self._config.word_width - 7 - k)))
+                self._mosi_d0.value = bool(tx_word & (1 << (self._config.word_width - 8 - k)))
+                self._miso_d1.value = bool(tx_word & (1 << (self._config.word_width - 7 - k)))
                 self._d2.value      = bool(tx_word & (1 << (self._config.word_width - 6 - k)))
                 self._d3.value      = bool(tx_word & (1 << (self._config.word_width - 5 - k)))
 
@@ -289,10 +289,10 @@ class QSpiManager:
             # if CPHA=0, the first bit is typically clocked out on edge of chip select
             if not self._config.cpha:
                 if not self._config.is_quad_mode:
-                    self._mosi_d1.value = bool(tx_word & (1 << self._config.word_width - 1))
+                    self._miso_d1.value = bool(tx_word & (1 << self._config.word_width - 1))
                 else:
-                    self._miso_d0.value = bool(tx_word & (1 << self._config.word_width - 4))
-                    self._mosi_d1.value = bool(tx_word & (1 << self._config.word_width - 3))
+                    self._mosi_d0.value = bool(tx_word & (1 << self._config.word_width - 4))
+                    self._miso_d1.value = bool(tx_word & (1 << self._config.word_width - 3))
                     self._d2.value      = bool(tx_word & (1 << self._config.word_width - 2))
                     self._d3.value      = bool(tx_word & (1 << self._config.word_width - 1))
 
@@ -314,7 +314,7 @@ class QSpiManager:
 
             # wait another sclk period before restoring the chip select and miso to idle (not necessarily part of spec)
             await Timer(self._QSpiClock.period, unit='step')
-            self._mosi_d1.value = int(self._config.data_output_idle)
+            self._miso_d1.value = int(self._config.data_output_idle)
             if self.has_cs:
                 if not burst or self.empty_tx():
                     self._cs.value = int(self._config.cs_active_low)
@@ -340,14 +340,14 @@ class QSpiSubordinateBase(ABC):
         self.log = logging.getLogger(f"cocotb.{bus.sclk._path}")
 
         self._sclk = bus.sclk
-        self._mosi_d1 = bus.mosi_d1
-        self._miso_d0 = bus.miso_d0
+        self._miso_d1 = bus.miso_d1
+        self._mosi_d0 = bus.mosi_d0
         self._d2 = bus.d2
         self._d3 = bus.d3
         self._cs = bus.cs
 
-        self._miso_d0.value = self._config.data_output_idle
-        self._mosi_d1.value = self._config.data_output_idle     # ToDo: is this a problem because the signal is bidirectional now?
+        self._mosi_d0.value = self._config.data_output_idle
+        self._miso_d1.value = self._config.data_output_idle     # ToDo: is this a problem because the signal is bidirectional now?
         self._d2.value = self._config.data_output_idle
         self._d3.value = self._config.data_output_idle
 
@@ -385,24 +385,24 @@ class QSpiSubordinateBase(ABC):
             if self._config.cpha:
                 # when CPHA=1, the subordinate should shift out on the first edge
                 if tx_word is not None:
-                    self._miso_d0.value = bool(tx_word & (1 << (num_bits - 1 - k)))
+                    self._mosi_d0.value = bool(tx_word & (1 << (num_bits - 1 - k)))
                 else:
-                    self._miso_d0.value = self._config.data_output_idle
+                    self._mosi_d0.value = self._config.data_output_idle
             else:
                 # when CPHA=0, the subordinate should sample on the first edge
-                rx_word |= int(self._mosi_d1.value) << (num_bits - 1 - k)
+                rx_word |= int(self._miso_d1.value) << (num_bits - 1 - k)
 
             # do the opposite of what was done on the first edge
             if (await First(self._sclk.value_change, frame_end)) == frame_end or self._cs.value == 1:
                 raise QSpiFrameError("End of frame in the middle of a transaction")
 
             if self._config.cpha:
-                rx_word |= int(self._mosi_d1.value) << (num_bits - 1 - k)
+                rx_word |= int(self._miso_d1.value) << (num_bits - 1 - k)
             else:
                 if tx_word is not None:
-                    self._miso_d0.value = bool(tx_word & (1 << (num_bits - 1 - k)))
+                    self._mosi_d0.value = bool(tx_word & (1 << (num_bits - 1 - k)))
                 else:
-                    self._miso_d0.value = self._config.data_output_idle
+                    self._mosi_d0.value = self._config.data_output_idle
 
         return rx_word
 
@@ -432,8 +432,8 @@ class QSpiSubordinateBase(ABC):
             f = await First(self._sclk.value_change, frame_end)
             if not self._config.cpha:
                 # when CPHA=0, the first thing the subordinate should do is read in
-                rx_word |= int(self._mosi_d1.value) << (num_bits - 1 - k)
-                most_recent_bit = int(self._mosi_d1.value)
+                rx_word |= int(self._miso_d1.value) << (num_bits - 1 - k)
+                most_recent_bit = int(self._miso_d1.value)
 
                 w = await First(propagate_out_delay, frame_end, self._sclk.value_change)
 
@@ -443,14 +443,14 @@ class QSpiSubordinateBase(ABC):
                     else:
                         raise QSpiFrameError("Unexpected edge of sclk while waiting to propagate next bit")
 
-                self._miso_d0.value = bool(most_recent_bit)
+                self._mosi_d0.value = bool(most_recent_bit)
 
             s = await First(self._sclk.value_change, frame_end)
 
             if self._config.cpha:
                 # when CPHA=1, the second thing we should do is read in
-                rx_word |= int(self._mosi_d1.value) << (num_bits - 1 - k)
-                most_recent_bit = int(self._mosi_d1.value)
+                rx_word |= int(self._miso_d1.value) << (num_bits - 1 - k)
+                most_recent_bit = int(self._miso_d1.value)
 
                 w = await First(propagate_out_delay, frame_end, self._sclk.value_change)
 
@@ -460,7 +460,7 @@ class QSpiSubordinateBase(ABC):
                     else:
                         raise QSpiFrameError("Unexpected edge of sclk while waiting to propagate next bit")
 
-                self._miso_d0.value = bool(most_recent_bit)
+                self._mosi_d0.value = bool(most_recent_bit)
 
             if frame_end in (f, s):
                 raise QSpiFrameError("End of frame in the middle of a transaction")
@@ -489,8 +489,8 @@ class QSpiSubordinateBase(ABC):
 
             if not self._config.cpha:
                 # when CPHA=0, the subordinate should sample on the first edge
-                rx_word |= int(self._miso_d0.value) << (num_bits - 4 - k)
-                rx_word |= int(self._mosi_d1.value) << (num_bits - 3 - k)
+                rx_word |= int(self._mosi_d0.value) << (num_bits - 4 - k)
+                rx_word |= int(self._miso_d1.value) << (num_bits - 3 - k)
                 rx_word |= int(self._d2.value)      << (num_bits - 2 - k)
                 rx_word |= int(self._d3.value)      << (num_bits - 1 - k)
 
@@ -512,8 +512,8 @@ class QSpiSubordinateBase(ABC):
                 raise QSpiFrameError("End of frame in the middle of a transaction")
 
             if not self._config.cpha:
-                self._miso_d0.value = bool(tx_word & (1 << (num_bits - 4 - k)))
-                self._mosi_d1.value = bool(tx_word & (1 << (num_bits - 3 - k)))
+                self._mosi_d0.value = bool(tx_word & (1 << (num_bits - 4 - k)))
+                self._miso_d1.value = bool(tx_word & (1 << (num_bits - 3 - k)))
                 self._d2.value      = bool(tx_word & (1 << (num_bits - 2 - k)))
                 self._d3.value      = bool(tx_word & (1 << (num_bits - 1 - k)))
 
