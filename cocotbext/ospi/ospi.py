@@ -84,7 +84,7 @@ class OSpiConfig:
     data_output_idle: int = 1
     ignore_rx_value: Optional[int] = None
     cs_active_low: bool = True
-    is_quad_mode: bool = False
+    is_octal_mode: bool = False
 
 
 class OSpiManager:
@@ -152,11 +152,11 @@ class OSpiManager:
         self.sync.set()
         self._idle.clear()
 
-    async def quad_write(self, data: Iterable[int], *, burst: bool = False):
-        self.quad_write_nowait(data, burst=burst)
+    async def octal_write(self, data: Iterable[int], *, burst: bool = False):
+        self.octal_write_nowait(data, burst=burst)
         await self._idle.wait()
 
-    def quad_write_nowait(self, data: Iterable[int], *, burst: bool = False) -> None:
+    def octal_write_nowait(self, data: Iterable[int], *, burst: bool = False) -> None:
         """ Write the data to the MOSI line
 
         Args:
@@ -240,7 +240,7 @@ class OSpiManager:
 
         return rx_word
 
-    async def _quad_output_write(self, rx_word, tx_word):
+    async def _octal_output_write(self, rx_word, tx_word):
         if self._config.cpha:
             # if CPHA=1, the first edge is propagate, the second edge is sample
             for k in range(0, self._config.word_width, 4):
@@ -288,7 +288,7 @@ class OSpiManager:
 
             # if CPHA=0, the first bit is typically clocked out on edge of chip select
             if not self._config.cpha:
-                if not self._config.is_quad_mode:
+                if not self._config.is_octal_mode:
                     self._miso_d1.value = bool(tx_word & (1 << self._config.word_width - 1))
                 else:
                     self._mosi_d0.value = bool(tx_word & (1 << self._config.word_width - 4))
@@ -303,10 +303,10 @@ class OSpiManager:
 
             await self._OSpiClock.start()
 
-            if not self._config.is_quad_mode:
+            if not self._config.is_octal_mode:
                 rx_word = await self._output_write(rx_word, tx_word)
             else:
-                rx_word = await self._quad_output_write(rx_word, tx_word)
+                rx_word = await self._octal_output_write(rx_word, tx_word)
 
             # set sclk back to idle state
             await self._OSpiClock.stop()
@@ -467,7 +467,7 @@ class OSpiSubordinateBase(ABC):
 
         return rx_word
 
-    async def _quad_recieve(self, num_bits: int) -> int:
+    async def _octal_recieve(self, num_bits: int) -> int:
         """ Recieve data on all 4 signal channels.
 
         Args:
@@ -494,7 +494,7 @@ class OSpiSubordinateBase(ABC):
 
         return rx_word
 
-    async def _quad_send(self, num_bits: int, tx_word: int):
+    async def _octal_send(self, num_bits: int, tx_word: int):
         """ Send data on all 4 signal channels.
 
         Args:

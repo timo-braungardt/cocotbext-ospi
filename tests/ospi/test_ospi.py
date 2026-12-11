@@ -35,7 +35,7 @@ from cocotbext.ospi.devices.generic import OSpiSubordinateLoopback
 
 
 class TB:
-    def __init__(self, dut, sclk_freq, word_width, ospi_mode, msb_first, ignore_rx_value, is_quad_mode):
+    def __init__(self, dut, sclk_freq, word_width, ospi_mode, msb_first, ignore_rx_value, is_octal_mode):
         self.dut = dut
         self.log = logging.getLogger("cocotb.tb")
         self.log.setLevel(logging.DEBUG)
@@ -51,7 +51,7 @@ class TB:
             frame_spacing_ns=10,
             ignore_rx_value=ignore_rx_value,
             cs_active_low=True,
-            is_quad_mode=is_quad_mode,
+            is_octal_mode=is_octal_mode,
         )
 
         dut.ospi_mode.value = ospi_mode
@@ -71,23 +71,23 @@ class TB:
     ospi_mode=[0],
     msb_first=[True],
     ignore_rx_value=[None],
-    is_quad_mode=[False],
+    is_octal_mode=[False],
 )
-async def run_test_spi(dut, sclk_freq, word_width, ospi_mode, msb_first, ignore_rx_value, is_quad_mode):
+async def run_test_spi(dut, sclk_freq, word_width, ospi_mode, msb_first, ignore_rx_value, is_octal_mode):
     payload_lengths = list(range(1, 4))
 
     def incrementing_payload(length):
         return bytearray(itertools.islice(itertools.cycle(range(256)), length))
 
-    tb = TB(dut, sclk_freq, word_width, ospi_mode, msb_first, ignore_rx_value, is_quad_mode)
+    tb = TB(dut, sclk_freq, word_width, ospi_mode, msb_first, ignore_rx_value, is_octal_mode)
     tb.log.info(
-        "Running test with sclk_freq=%s mode=%s, msb_first=%s, word_width=%s, ignore_rx_value=%s, is_quad_mode=%s",
+        "Running test with sclk_freq=%s mode=%s, msb_first=%s, word_width=%s, ignore_rx_value=%s, is_octal_mode=%s",
         sclk_freq,
         ospi_mode,
         msb_first,
         word_width,
         ignore_rx_value,
-        is_quad_mode,
+        is_octal_mode,
     )
 
     await Timer(10, 'us')
@@ -122,23 +122,23 @@ async def run_test_spi(dut, sclk_freq, word_width, ospi_mode, msb_first, ignore_
     ospi_mode=[0],
     msb_first=[True],
     ignore_rx_value=[None],
-    is_quad_mode=[True],
+    is_octal_mode=[True],
 )
-async def run_test_ospi(dut, sclk_freq, word_width, ospi_mode, msb_first, ignore_rx_value, is_quad_mode):
+async def run_test_ospi(dut, sclk_freq, word_width, ospi_mode, msb_first, ignore_rx_value, is_octal_mode):
     payload_lengths = list(range(1, 4))
 
     def incrementing_payload(length):
         return bytearray(itertools.islice(itertools.cycle(range(256)), length))
 
-    tb = TB(dut, sclk_freq, word_width, ospi_mode, msb_first, ignore_rx_value, is_quad_mode)
+    tb = TB(dut, sclk_freq, word_width, ospi_mode, msb_first, ignore_rx_value, is_octal_mode)
     tb.log.info(
-        "Running test with sclk_freq=%s mode=%s, msb_first=%s, word_width=%s, ignore_rx_value=%s, is_quad_mode=%s",
+        "Running test with sclk_freq=%s mode=%s, msb_first=%s, word_width=%s, ignore_rx_value=%s, is_octal_mode=%s",
         sclk_freq,
         ospi_mode,
         msb_first,
         word_width,
         ignore_rx_value,
-        is_quad_mode,
+        is_octal_mode,
         )
 
     await Timer(10, 'us')

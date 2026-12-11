@@ -10,7 +10,7 @@ from ..ospi import OSpiBus, OSpiConfig, OSpiSubordinateBase, reverse_word
 
 
 class OSpiSubordinateLoopback(OSpiSubordinateBase):
-    """ Does not loopback in quad mode!
+    """ Does not loopback in octal mode!
     Probably put it into another class or something...
     """
     def __init__(self, bus: OSpiBus, config: OSpiConfig):
@@ -33,7 +33,7 @@ class OSpiSubordinateLoopback(OSpiSubordinateBase):
         self.idle.clear()
 
         # we do not have to reverse the word based on msb or lsb since we are just looping back
-        if not self._config.is_quad_mode:
+        if not self._config.is_octal_mode:
             tx_word = self._out_queue.popleft()
             if not self._config.cpha:
                 # when CPHA=0, we use the chip select edge (frame start) to propagate data.
@@ -53,7 +53,7 @@ class OSpiSubordinateLoopback(OSpiSubordinateBase):
         else:
             if not self._config.cpha:
                 # now we can do the sclk cycles, but we do one less (because we don't have all the words
-                content = int(await self._quad_recieve(self._config.word_width - 4))
+                content = int(await self._octal_recieve(self._config.word_width - 4))
 
                 # get the last 4 data bit
                 r = await First(RisingEdge(self._sclk), frame_end)
@@ -66,7 +66,7 @@ class OSpiSubordinateLoopback(OSpiSubordinateBase):
                 if r == frame_end:
                     raise OSpiFrameError("End of frame before last bit was sampled")
             else:
-                content = int(await self._quad_recieve(self._config.word_width))
+                content = int(await self._octal_recieve(self._config.word_width))
 
         await frame_end
         self._out_queue.append(content)
