@@ -13,3 +13,15 @@ Installation from pip:
 ```bash
 pip install git+https://github.com/timo-braungardt/cocotbext-ospi.git
 ```
+
+Installation for development:
+```bash
+git clone <...>
+cd cocotbext-ospi
+python3 -m venv ./.venv
+source .venv/bin/activate
+pip install -e . --group dev
+```
+If the last commands fails, then try upgrading pip `pip install --upgrade pip`.
+
+After that you should be able to run the tests with `pytest`.
