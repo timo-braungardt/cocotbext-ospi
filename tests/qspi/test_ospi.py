@@ -28,25 +28,25 @@ import cocotb
 import cocotb_test.simulator
 from cocotb.triggers import Timer
 
-from cocotbext.qspi import QSpiBus
-from cocotbext.qspi import QSpiConfig
-from cocotbext.qspi import QSpiManager
-from cocotbext.qspi.devices.generic import QSpiSubordinateLoopback
+from cocotbext.ospi import OSpiBus
+from cocotbext.ospi import OSpiConfig
+from cocotbext.ospi import OSpiManager
+from cocotbext.ospi.devices.generic import OSpiSubordinateLoopback
 
 
 class TB:
-    def __init__(self, dut, sclk_freq, word_width, qspi_mode, msb_first, ignore_rx_value, is_quad_mode):
+    def __init__(self, dut, sclk_freq, word_width, ospi_mode, msb_first, ignore_rx_value, is_quad_mode):
         self.dut = dut
         self.log = logging.getLogger("cocotb.tb")
         self.log.setLevel(logging.DEBUG)
 
-        self.bus = QSpiBus.from_entity(dut, cs_name="ncs")
+        self.bus = OSpiBus.from_entity(dut, cs_name="ncs")
 
-        self.config = QSpiConfig(
+        self.config = OSpiConfig(
             word_width=word_width,
             sclk_freq=sclk_freq,
-            cpol=bool(qspi_mode in [2, 3]),
-            cpha=bool(qspi_mode in [1, 3]),
+            cpol=bool(ospi_mode in [2, 3]),
+            cpha=bool(ospi_mode in [1, 3]),
             msb_first=msb_first,
             frame_spacing_ns=10,
             ignore_rx_value=ignore_rx_value,
@@ -54,11 +54,11 @@ class TB:
             is_quad_mode=is_quad_mode,
         )
 
-        dut.qspi_mode.value = qspi_mode
-        dut.qspi_word_width.value = word_width
+        dut.ospi_mode.value = ospi_mode
+        dut.ospi_word_width.value = word_width
 
-        self.source = QSpiManager(self.bus, self.config)
-        self.sink = QSpiSubordinateLoopback(self.bus, self.config)
+        self.source = OSpiManager(self.bus, self.config)
+        self.sink = OSpiSubordinateLoopback(self.bus, self.config)
 
 
 @cocotb.test(
@@ -68,22 +68,22 @@ class TB:
 @cocotb.parametrize(
     sclk_freq=[15e6],
     word_width=[8],
-    qspi_mode=[0],
+    ospi_mode=[0],
     msb_first=[True],
     ignore_rx_value=[None],
     is_quad_mode=[False],
 )
-async def run_test_spi(dut, sclk_freq, word_width, qspi_mode, msb_first, ignore_rx_value, is_quad_mode):
+async def run_test_spi(dut, sclk_freq, word_width, ospi_mode, msb_first, ignore_rx_value, is_quad_mode):
     payload_lengths = list(range(1, 4))
 
     def incrementing_payload(length):
         return bytearray(itertools.islice(itertools.cycle(range(256)), length))
 
-    tb = TB(dut, sclk_freq, word_width, qspi_mode, msb_first, ignore_rx_value, is_quad_mode)
+    tb = TB(dut, sclk_freq, word_width, ospi_mode, msb_first, ignore_rx_value, is_quad_mode)
     tb.log.info(
         "Running test with sclk_freq=%s mode=%s, msb_first=%s, word_width=%s, ignore_rx_value=%s, is_quad_mode=%s",
         sclk_freq,
-        qspi_mode,
+        ospi_mode,
         msb_first,
         word_width,
         ignore_rx_value,
@@ -119,22 +119,22 @@ async def run_test_spi(dut, sclk_freq, word_width, qspi_mode, msb_first, ignore_
 @cocotb.parametrize(
     sclk_freq=[15e6],
     word_width=[8],
-    qspi_mode=[0],
+    ospi_mode=[0],
     msb_first=[True],
     ignore_rx_value=[None],
     is_quad_mode=[True],
 )
-async def run_test_qspi(dut, sclk_freq, word_width, qspi_mode, msb_first, ignore_rx_value, is_quad_mode):
+async def run_test_ospi(dut, sclk_freq, word_width, ospi_mode, msb_first, ignore_rx_value, is_quad_mode):
     payload_lengths = list(range(1, 4))
 
     def incrementing_payload(length):
         return bytearray(itertools.islice(itertools.cycle(range(256)), length))
 
-    tb = TB(dut, sclk_freq, word_width, qspi_mode, msb_first, ignore_rx_value, is_quad_mode)
+    tb = TB(dut, sclk_freq, word_width, ospi_mode, msb_first, ignore_rx_value, is_quad_mode)
     tb.log.info(
         "Running test with sclk_freq=%s mode=%s, msb_first=%s, word_width=%s, ignore_rx_value=%s, is_quad_mode=%s",
         sclk_freq,
-        qspi_mode,
+        ospi_mode,
         msb_first,
         word_width,
         ignore_rx_value,
@@ -169,8 +169,8 @@ async def run_test_qspi(dut, sclk_freq, word_width, qspi_mode, msb_first, ignore
 tests_dir = os.path.dirname(__file__)
 
 
-def test_qspi(request):
-    dut = "test_qspi"
+def test_ospi(request):
+    dut = "test_ospi"
     module = os.path.splitext(os.path.basename(__file__))[0]
     toplevel = dut
 

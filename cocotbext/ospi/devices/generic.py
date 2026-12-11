@@ -5,15 +5,15 @@ from collections import deque
 
 from cocotb.triggers import First, RisingEdge, FallingEdge
 
-from ..exceptions import QSpiFrameError
-from ..qspi import QSpiBus, QSpiConfig, QSpiSubordinateBase, reverse_word
+from ..exceptions import OSpiFrameError
+from ..ospi import OSpiBus, OSpiConfig, OSpiSubordinateBase, reverse_word
 
 
-class QSpiSubordinateLoopback(QSpiSubordinateBase):
+class OSpiSubordinateLoopback(OSpiSubordinateBase):
     """ Does not loopback in quad mode!
     Probably put it into another class or something...
     """
-    def __init__(self, bus: QSpiBus, config: QSpiConfig):
+    def __init__(self, bus: OSpiBus, config: OSpiConfig):
         self._config = config
 
         self._out_queue = deque()
@@ -47,7 +47,7 @@ class QSpiSubordinateLoopback(QSpiSubordinateBase):
 
                 # check to make sure we didn't lose the frame
                 if r == frame_end:
-                    raise QSpiFrameError("End of frame before last bit was sampled")
+                    raise OSpiFrameError("End of frame before last bit was sampled")
             else:
                 content = int(await self._shift(self._config.word_width, tx_word=tx_word))
         else:
@@ -64,7 +64,7 @@ class QSpiSubordinateLoopback(QSpiSubordinateBase):
 
                 # check to make sure we didn't lose the frame
                 if r == frame_end:
-                    raise QSpiFrameError("End of frame before last bit was sampled")
+                    raise OSpiFrameError("End of frame before last bit was sampled")
             else:
                 content = int(await self._quad_recieve(self._config.word_width))
 

@@ -9,7 +9,7 @@ from typing import Deque, Iterable, Optional, Tuple
 import cocotb
 from cocotb.triggers import Event, FallingEdge, First, RisingEdge, Timer
 
-from .exceptions import QSpiFrameError
+from .exceptions import OSpiFrameError
 
 
 class Bus:
@@ -44,7 +44,7 @@ class Bus:
             setattr(self, attr_name, signal_handle)
 
 
-class QSpiBus(Bus):
+class OSpiBus(Bus):
     def __init__(
         self,
         entity=None,
@@ -74,7 +74,7 @@ class QSpiBus(Bus):
 
 
 @dataclass
-class QSpiConfig:
+class OSpiConfig:
     word_width: int = 8
     sclk_freq: Optional[float] = 25e6
     cpol: bool = False
@@ -87,11 +87,11 @@ class QSpiConfig:
     is_quad_mode: bool = False
 
 
-class QSpiManager:
-    def __init__(self, bus: QSpiBus, config: QSpiConfig) -> None:
+class OSpiManager:
+    def __init__(self, bus: OSpiBus, config: OSpiConfig) -> None:
         self.log = logging.getLogger(f"cocotb.{bus.sclk._path}")
 
-        # qspi signals
+        # ospi signals
         self._sclk = bus.sclk
         self._miso_d1 = bus.miso_d1
         self._mosi_d0 = bus.mosi_d0
@@ -117,7 +117,7 @@ class QSpiManager:
         if self.has_cs:
             self._cs.value = 1 if self._config.cs_active_low else 0
 
-        self._QSpiClock = _QSpiClock(
+        self._OSpiClock = _OSpiClock(
             signal=self._sclk,
             period=(1 / self._config.sclk_freq),
             unit="sec",
@@ -299,9 +299,9 @@ class QSpiManager:
             # set the chip select
             if self.has_cs:
                 self._cs.value = int(not self._config.cs_active_low)
-            await Timer(self._QSpiClock.period, unit='step')
+            await Timer(self._OSpiClock.period, unit='step')
 
-            await self._QSpiClock.start()
+            await self._OSpiClock.start()
 
             if not self._config.is_quad_mode:
                 rx_word = await self._output_write(rx_word, tx_word)
@@ -309,11 +309,11 @@ class QSpiManager:
                 rx_word = await self._quad_output_write(rx_word, tx_word)
 
             # set sclk back to idle state
-            await self._QSpiClock.stop()
+            await self._OSpiClock.stop()
             self._sclk.value = self._config.cpol
 
             # wait another sclk period before restoring the chip select and miso to idle (not necessarily part of spec)
-            await Timer(self._QSpiClock.period, unit='step')
+            await Timer(self._OSpiClock.period, unit='step')
             self._miso_d1.value = int(self._config.data_output_idle)
             if self.has_cs:
                 if not burst or self.empty_tx():
@@ -333,10 +333,10 @@ class QSpiManager:
             self.sync.set()
 
 
-class QSpiSubordinateBase(ABC):
-    _config: QSpiConfig
+class OSpiSubordinateBase(ABC):
+    _config: OSpiConfig
 
-    def __init__(self, bus: QSpiBus):
+    def __init__(self, bus: OSpiBus):
         self.log = logging.getLogger(f"cocotb.{bus.sclk._path}")
 
         self._sclk = bus.sclk
@@ -380,7 +380,7 @@ class QSpiSubordinateBase(ABC):
             # If both events happen at the same time, the returned one is indeterminate, thus
             # checking for cs = 1
             if (await First(self._sclk.value_change, frame_end)) == frame_end or self._cs.value == 1:
-                raise QSpiFrameError("End of frame in the middle of a transaction")
+                raise OSpiFrameError("End of frame in the middle of a transaction")
 
             if self._config.cpha:
                 # when CPHA=1, the subordinate should shift out on the first edge
@@ -394,7 +394,7 @@ class QSpiSubordinateBase(ABC):
 
             # do the opposite of what was done on the first edge
             if (await First(self._sclk.value_change, frame_end)) == frame_end or self._cs.value == 1:
-                raise QSpiFrameError("End of frame in the middle of a transaction")
+                raise OSpiFrameError("End of frame in the middle of a transaction")
 
             if self._config.cpha:
                 rx_word |= int(self._miso_d1.value) << (num_bits - 1 - k)
@@ -439,9 +439,9 @@ class QSpiSubordinateBase(ABC):
 
                 if w != propagate_out_delay:
                     if w == frame_end:
-                        raise QSpiFrameError("Unexpected end of frame in the middle of a transaction")
+                        raise OSpiFrameError("Unexpected end of frame in the middle of a transaction")
                     else:
-                        raise QSpiFrameError("Unexpected edge of sclk while waiting to propagate next bit")
+                        raise OSpiFrameError("Unexpected edge of sclk while waiting to propagate next bit")
 
                 self._mosi_d0.value = bool(most_recent_bit)
 
@@ -456,14 +456,14 @@ class QSpiSubordinateBase(ABC):
 
                 if w != propagate_out_delay:
                     if w == frame_end:
-                        raise QSpiFrameError("Unexpected end of frame in the middle of a transaction")
+                        raise OSpiFrameError("Unexpected end of frame in the middle of a transaction")
                     else:
-                        raise QSpiFrameError("Unexpected edge of sclk while waiting to propagate next bit")
+                        raise OSpiFrameError("Unexpected edge of sclk while waiting to propagate next bit")
 
                 self._mosi_d0.value = bool(most_recent_bit)
 
             if frame_end in (f, s):
-                raise QSpiFrameError("End of frame in the middle of a transaction")
+                raise OSpiFrameError("End of frame in the middle of a transaction")
 
         return rx_word
 
@@ -485,7 +485,7 @@ class QSpiSubordinateBase(ABC):
             # checking for cs = 1
             clock_edge = RisingEdge(self._sclk) if not self._config.cpha else FallingEdge(self._sclk)
             if (await First(clock_edge, frame_end)) == frame_end or self._cs.value == 1:
-                raise QSpiFrameError("End of frame in the middle of a transaction")
+                raise OSpiFrameError("End of frame in the middle of a transaction")
 
             rx_word |= int(self._mosi_d0.value) << (num_bits - 4 - k)
             rx_word |= int(self._miso_d1.value) << (num_bits - 3 - k)
@@ -507,7 +507,7 @@ class QSpiSubordinateBase(ABC):
             # checking for cs = 1
             clock_edge = RisingEdge(self._sclk) if self._config.cpha else FallingEdge(self._sclk)
             if (await First(clock_edge, frame_end)) == frame_end or self._cs.value == 1:
-                raise QSpiFrameError("End of frame in the middle of a transaction")
+                raise OSpiFrameError("End of frame in the middle of a transaction")
 
             self._mosi_d0.value = bool(tx_word & (1 << (num_bits - 4 - k)))
             self._miso_d1.value = bool(tx_word & (1 << (num_bits - 3 - k)))
@@ -516,7 +516,7 @@ class QSpiSubordinateBase(ABC):
 
     @abstractmethod
     async def _transaction(self, frame_start, frame_end):
-        """Implement the details of an QSPI transaction """
+        """Implement the details of an OSPI transaction """
         raise NotImplementedError("Please implement the _transaction method")
 
     async def _run(self):
@@ -532,11 +532,11 @@ class QSpiSubordinateBase(ABC):
         while True:
             self.idle.set()
             if (await First(frame_start, frame_spacing)) == frame_start:
-                raise QSpiFrameError(f"There must be at least {self._config.frame_spacing_ns} ns between frames")
+                raise OSpiFrameError(f"There must be at least {self._config.frame_spacing_ns} ns between frames")
             await self._transaction(frame_start, frame_end)
 
 
-class _QSpiClock:
+class _OSpiClock:
     def __init__(self, signal, period, unit="step", start_high=True):
         self.period = cocotb.utils.get_sim_steps(period, unit, round_mode="round")
         self.half_period = cocotb.utils.get_sim_steps(period / 2.0, unit, round_mode="round")

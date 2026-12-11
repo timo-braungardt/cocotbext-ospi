@@ -1,6 +1,6 @@
-class QSpiFrameError(Exception):
+class OSpiFrameError(Exception):
     pass
 
 
-class QSpiFrameTimeout(Exception):
+class OSpiFrameTimeout(Exception):
     pass

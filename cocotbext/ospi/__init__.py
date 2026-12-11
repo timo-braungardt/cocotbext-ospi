@@ -20,22 +20,22 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 """
 from .about import __version__
-from .exceptions import QSpiFrameError
-from .exceptions import QSpiFrameTimeout
-from .qspi import reverse_word
-from .qspi import QSpiBus
-from .qspi import QSpiConfig
-from .qspi import QSpiManager
-from .qspi import QSpiSubordinateBase
+from .exceptions import OSpiFrameError
+from .exceptions import OSpiFrameTimeout
+from .ospi import reverse_word
+from .ospi import OSpiBus
+from .ospi import OSpiConfig
+from .ospi import OSpiManager
+from .ospi import OSpiSubordinateBase
 
 
 __all__ = [
     "__version__",
-    "QSpiManager",
-    "QSpiSubordinateBase",
-    "QSpiBus",
-    "QSpiConfig",
-    "QSpiFrameError",
-    "QSpiFrameTimeout",
+    "OSpiManager",
+    "OSpiSubordinateBase",
+    "OSpiBus",
+    "OSpiConfig",
+    "OSpiFrameError",
+    "OSpiFrameTimeout",
     "reverse_word",
 ]
