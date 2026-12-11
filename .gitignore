@@ -19,6 +19,6 @@ tests/**/.pytest_cache
 *~
 
 .venv
-cocotbext/qspi/_version.py
+cocotbext/ospi/_version.py
 
 .vscode/

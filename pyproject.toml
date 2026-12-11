@@ -7,8 +7,8 @@ requires = [
 ]
 
 [project]
-name = "cocotbext-qspi"
-description = "QSPI modules for cocotb"
+name = "cocotbext-ospi"
+description = "OSPI modules for cocotb"
 readme = "README.md"
 license = "MIT"
 authors = [
@@ -29,11 +29,11 @@ dependencies = [
   "cocotb>=2.0.0",
 ]
 [project.urls]
-repository = "https://github.com/timo-braungardt/cocotbext-qspi"
+repository = "https://github.com/timo-braungardt/cocotbext-ospi"
 
 
 [tool.setuptools_scm]
-write_to = "cocotbext/qspi/_version.py"
+write_to = "cocotbext/ospi/_version.py"
 
 [tool.pytest.ini_options]
 testpaths = [
